@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mein Wochenplan</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #faf7f2;
+    --surface2: #eee8da;
+    --text: #1c1917;
+    --muted: #78716c;
+    --border: rgba(0,0,0,0.08);
+    --work:   #c97d2b;
+    --school: #3b82a0;
+    --sport:  #d05a5a;
+    --learn:  #4a7c59;
+    --food:   #b87333;
+    --sleep:  #6b5c8e;
+    --wake:   #666666;
+    --family: #b0456a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 0.75rem 4rem;
+    background-image:
+      radial-gradient(ellipse 70% 40% at 10% 0%, rgba(201,125,43,0.10), transparent),
+      radial-gradient(ellipse 50% 30% at 90% 100%, rgba(74,124,89,0.08), transparent);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 1.8rem;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+
+  header h1 em { font-style: italic; color: var(--work); }
+
+  header p {
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    justify-content: center;
+    margin-bottom: 1.6rem;
+    animation: fadeDown 0.7s 0.1s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+  .table-wrap {
+    width: 100%;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    animation: fadeUp 0.6s 0.15s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  /* Day header */
+  thead th {
+    padding: 1rem 0.5rem 0.9rem;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+  }
+
+  thead th.time-col {
+    width: 110px;
+    background: var(--surface2);
+    border-right: 2px solid var(--border);
+  }
+
+  .th-day {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1;
+  }
+
+  .th-sub {
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    display: block;
+    line-height: 1.4;
+  }
+
+  thead th.workday   { background: rgba(201,125,43,0.07); }
+  thead th.workday   .th-day { color: var(--work); }
+  thead th.schoolday { background: rgba(59,130,160,0.07); }
+  thead th.schoolday .th-day { color: var(--school); }
+  thead th.restday   { background: rgba(176,69,106,0.07); }
+  thead th.restday   .th-day { color: var(--family); }
+
+  /* Body rows */
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,0,0,0.015); }
+
+  td.time-cell {
+    padding: 0.7rem 0.85rem;
+    background: var(--surface2);
+    border-right: 2px solid var(--border);
+    vertical-align: middle;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .time-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+
+  td.act-cell {
+    padding: 0.45rem 0.45rem;
+    vertical-align: middle;
+    text-align: center;
+  }
+
+  .act-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 9px;
+    border-left: 3px solid transparent;
+    background: var(--surface2);
+    width: 100%;
+  }
+
+  .act-pill.wake   { border-color: var(--wake);   background: rgba(102,102,102,0.07); }
+  .act-pill.food   { border-color: var(--food);   background: rgba(184,115,51,0.08); }
+  .act-pill.work   { border-color: var(--work);   background: rgba(201,125,43,0.08); }
+  .act-pill.school { border-color: var(--school); background: rgba(59,130,160,0.08); }
+  .act-pill.sport  { border-color: var(--sport);  background: rgba(208,90,90,0.08); }
+  .act-pill.learn  { border-color: var(--learn);  background: rgba(74,124,89,0.08); }
+  .act-pill.sleep  { border-color: var(--sleep);  background: rgba(107,92,142,0.08); }
+  .act-pill.family { border-color: var(--family); background: rgba(176,69,106,0.08); }
+  .act-pill.free   { border-color: transparent; background: transparent; }
+
+  .act-pill .emo { font-size: 1rem; line-height: 1; flex-shrink: 0; }
+  .act-pill .lbl { font-size: 0.78rem; font-weight: 500; color: var(--text); white-space: nowrap; }
+  .act-pill.free .lbl { color: var(--muted); font-style: italic; font-weight: 300; font-size: 0.74rem; }
+
+  .dash { color: rgba(0,0,0,0.12); font-size: 1rem; }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 750px) {
+    .act-pill .lbl { display: none; }
+    thead th.time-col { width: 58px; }
+    .time-label { font-size: 0.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mein <em>Wochenplan</em></h1>
+  <p>Optimiert · Ausgewogen · Strukturiert</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--wake)"></div>⏰ Aufstehen</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--food)"></div>🍽️ Essen</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--work)"></div>👩🏼‍💻 Arbeit</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--school)"></div>🎓 Schule</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--sport)"></div>🏋🏼‍♀️ Sport</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--learn)"></div>🧠 Lernen</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--sleep)"></div>💤 Schlaf</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--family)"></div>💕 Familie</div>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th class="time-col"><span class="th-day" style="font-size:0.75rem;color:var(--muted);font-family:'Outfit',sans-serif;">Uhrzeit</span></th>
+      <th class="workday">
+        <span class="th-day">Montag</span>
+        <span class="th-sub">👩🏼‍💻 Arbeit · 🧠 Lernen</span>
+      </th>
+      <th class="schoolday">
+        <span class="th-day">Dienstag</span>
+        <span class="th-sub">🎓 Schule · 🏋🏼‍♀️ Sport</span>
+      </th>
+      <th class="workday">
+        <span class="th-day">Mittwoch</span>
+        <span class="th-sub">👩🏼‍💻 Arbeit · 🧠 Lernen</span>
+      </th>
+      <th class="workday">
+        <span class="th-day">Donnerstag</span>
+        <span class="th-sub">👩🏼‍💻 Arbeit · 🏋🏼‍♀️ Sport</span>
+      </th>
+      <th class="workday">
+        <span class="th-day">Freitag</span>
+        <span class="th-sub">👩🏼‍💻 Arbeit · 🧠 Lernen</span>
+      </th>
+      <th class="schoolday">
+        <span class="th-day">Samstag</span>
+        <span class="th-sub">🎓 Schule · 🏋🏼‍♀️ Sport</span>
+      </th>
+      <th class="restday">
+        <span class="th-day">Sonntag</span>
+        <span class="th-sub">🌸 Erholung</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+
+    <!-- 06:00 -->
+    <tr>
+      <td class="time-cell"><div class="time-label">06:00</div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill wake"><span class="emo">⏰</span><span class="lbl">Aufstehen</span></div></td>
+      <td class="act-cell"><div class="act-pill free"><span class="lbl">Freier Tag 🌸</span></div></td>
+    </tr>
+
+    <!-- 06:30 -->
+    <tr>
+      <td class="time-cell"><div class="time-label">06:30</div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🥣</span><span class="lbl">Frühstücken</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 07:00–16:00 Hauptblock -->
+    <tr>
+      <td class="time-cell"><div class="time-label">07:00–16:00</div></td>
+      <td class="act-cell"><div class="act-pill work"><span class="emo">👩🏼‍💻</span><span class="lbl">Arbeiten</span></div></td>
+      <td class="act-cell"><div class="act-pill school"><span class="emo">🎓</span><span class="lbl">Schule 08:15–16:00</span></div></td>
+      <td class="act-cell"><div class="act-pill work"><span class="emo">👩🏼‍💻</span><span class="lbl">Arbeiten</span></div></td>
+      <td class="act-cell"><div class="act-pill work"><span class="emo">👩🏼‍💻</span><span class="lbl">Arbeiten</span></div></td>
+      <td class="act-cell"><div class="act-pill work"><span class="emo">👩🏼‍💻</span><span class="lbl">Arbeiten</span></div></td>
+      <td class="act-cell"><div class="act-pill school"><span class="emo">🎓</span><span class="lbl">Schule 08:00–13:15</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 14:30–16:00 Sa Sport -->
+    <tr>
+      <td class="time-cell"><div class="time-label">14:30–16:00</div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><div class="act-pill sport"><span class="emo">🏋🏼‍♀️</span><span class="lbl">Sport</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 16:00–17:00 -->
+    <tr>
+      <td class="time-cell"><div class="time-label">16:00–17:00</div></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">🗃️</span><span class="lbl">Projektmgmt. 🧠</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">👩🏼‍🔬</span><span class="lbl">Physik 🧠</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">🧮</span><span class="lbl">Mathematik 🧠</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 16:30–18:00 / 17:00–18:00 -->
+    <tr>
+      <td class="time-cell"><div class="time-label">16:30–18:00</div></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">🇬🇧</span><span class="lbl">Englisch 🧠</span></div></td>
+      <td class="act-cell"><div class="act-pill sport"><span class="emo">🏋🏼‍♀️</span><span class="lbl">Sport</span></div></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">👩🏼‍🔬</span><span class="lbl">Physik 🧠</span></div></td>
+      <td class="act-cell"><div class="act-pill sport"><span class="emo">🏋🏼‍♀️</span><span class="lbl">Sport</span></div></td>
+      <td class="act-cell"><div class="act-pill learn"><span class="emo">🧮</span><span class="lbl">Mathematik 🧠</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 19:00 Abendessen -->
+    <tr>
+      <td class="time-cell"><div class="time-label">19:00</div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🍽️</span><span class="lbl">Abendessen</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🍽️</span><span class="lbl">Abendessen</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🍽️</span><span class="lbl">Abendessen</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🍽️</span><span class="lbl">Abendessen</span></div></td>
+      <td class="act-cell"><div class="act-pill food"><span class="emo">🍽️</span><span class="lbl">Abendessen</span></div></td>
+      <td class="act-cell"><div class="act-pill free"><span class="lbl">Freier Abend 🌿</span></div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+    </tr>
+
+    <!-- 19:30 Mama -->
+    <tr>
+      <td class="time-cell"><div class="time-label">19:30</div></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><span class="dash">—</span></td>
+      <td class="act-cell"><div class="act-pill family"><span class="emo">🍽️</span><span class="lbl">Essen mit Mama 💕</span></div></td>
+    </tr>
+
+    <!-- 22:00 Schlaf -->
+    <tr>
+      <td class="time-cell"><div class="time-label">22:00</div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+      <td class="act-cell"><div class="act-pill sleep"><span class="emo">💤</span><span class="lbl">Schlafenszeit</span></div></td>
+    </tr>
+
+  </tbody>
+</table>
+</div>
+
+</body>
+</html>
