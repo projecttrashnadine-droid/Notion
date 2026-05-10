@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wochenplan — 15 Min Blöcke</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --text:      #e6edf3;
+    --muted:     #7d8590;
+    --border:    rgba(255,255,255,0.07);
+    --border-sm: rgba(255,255,255,0.03);
+
+    --sleep:    #818cf8;
+    --wake:     #94a3b8;
+    --food:     #fb923c;
+    --work:     #fbbf24;
+    --school:   #38bdf8;
+    --sport:    #f87171;
+    --learn:    #34d399;
+    --haushalt: #c084fc;
+    --shopping: #60a5fa;
+    --family:   #f472b6;
+    --pm:       #e879f9;
+    --mathe:    #fbbf24;
+    --physik:   #34d399;
+    --english:  #38bdf8;
+    --pause:    #fb923c;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    padding: 1.5rem 0.75rem 4rem;
+    background-image:
+      radial-gradient(ellipse 60% 35% at 5% 0%, rgba(251,191,36,0.05), transparent),
+      radial-gradient(ellipse 50% 30% at 95% 100%, rgba(52,211,153,0.04), transparent);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 1.1rem;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  header h1 em { font-style: italic; color: var(--work); }
+  header p { font-size:0.7rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-top:0.25rem; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.9rem;
+    justify-content: center;
+    margin-bottom: 1.2rem;
+    opacity:0;
+    animation: fadeDown 0.6s 0.1s ease forwards;
+  }
+
+  .leg { display:flex; align-items:center; gap:0.28rem; font-size:0.65rem; color:var(--muted); }
+  .leg-dot { width:7px; height:7px; border-radius:2px; flex-shrink:0; }
+
+  /* Table wrapper */
+  .table-wrap {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 82vh;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 28px rgba(0,0,0,0.35);
+    opacity:0;
+    animation: fadeUp 0.6s 0.2s ease forwards;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    min-width: 680px;
+  }
+
+  /* Sticky header */
+  thead { position: sticky; top:0; z-index:20; }
+
+  thead th {
+    padding: 0.65rem 0.35rem;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    background: #0a0e15;
+  }
+
+  thead th.time-col {
+    width: 52px;
+    border-right: 1px solid var(--border);
+    font-size:0.55rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--muted);
+  }
+
+  .th-day  { font-family:'Cormorant Garamond',serif; font-size:1rem; font-weight:700; display:block; }
+  .th-sub  { font-size:0.54rem; letter-spacing:0.07em; text-transform:uppercase; color:var(--muted); margin-top:0.18rem; display:block; }
+
+  thead th.workday   .th-day { color: var(--work); }
+  thead th.schoolday .th-day { color: var(--school); }
+  thead th.restday   .th-day { color: var(--family); }
+
+  /* Sticky time column */
+  td.time-cell {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: #0a0e15;
+    border-right: 1px solid var(--border);
+    text-align: right;
+    padding: 0 0.4rem;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .time-label {
+    font-size: 0.55rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  /* Only show time label on full hours and quarter hours */
+  tr.hour-mark .time-label { color: #c0cad8; font-weight: 700; font-size: 0.58rem; }
+  tr.half-mark .time-label { color: #8a9aaa; font-weight: 600; font-size: 0.55rem; }
+  tr.quarter-mark .time-label { color: #5a6878; font-weight: 400; font-size: 0.52rem; }
+
+  /* Row borders */
+  tr.hour-mark td       { border-bottom: 1px solid rgba(255,255,255,0.08); }
+  tr.half-mark td       { border-bottom: 1px solid rgba(255,255,255,0.04); }
+  tr.quarter-mark td    { border-bottom: 1px solid rgba(255,255,255,0.02); }
+
+  /* Activity cells */
+  td.act-cell {
+    border-right: 1px solid var(--border);
+    padding: 1.5px 2px;
+    vertical-align: top;
+  }
+
+  td.act-cell:last-child { border-right:none; }
+
+  /* Pills */
+  .act-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    border-radius: 5px;
+    padding: 2px 4px;
+    border-left: 2.5px solid transparent;
+    gap: 1px;
+    overflow: hidden;
+  }
+
+  .act-pill .emo { font-size:0.82rem; line-height:1; flex-shrink:0; }
+  .act-pill .lbl {
+    font-size: 0.6rem;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.2;
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* Category colors */
+  .act-pill.wake     { border-color:var(--wake);     background:rgba(148,163,184,0.10); }
+  .act-pill.food     { border-color:var(--food);     background:rgba(251,146,60,0.10); }
+  .act-pill.work     { border-color:var(--work);     background:rgba(251,191,36,0.08); }
+  .act-pill.school   { border-color:var(--school);   background:rgba(56,189,248,0.08); }
+  .act-pill.sport    { border-color:var(--sport);    background:rgba(248,113,113,0.10); }
+  .act-pill.learn    { border-color:var(--learn);    background:rgba(52,211,153,0.08); }
+  .act-pill.haushalt { border-color:var(--haushalt); background:rgba(192,132,252,0.08); }
+  .act-pill.shopping { border-color:var(--shopping); background:rgba(96,165,250,0.10); }
+  .act-pill.sleep    { border-color:var(--sleep);    background:rgba(129,140,248,0.08); }
+  .act-pill.family   { border-color:var(--family);   background:rgba(244,114,182,0.10); }
+  .act-pill.pm       { border-color:var(--school); background:rgba(56,189,248,0.10); }
+  .act-pill.mathe    { border-color:var(--school); background:rgba(56,189,248,0.10); }
+  .act-pill.physik   { border-color:var(--school); background:rgba(56,189,248,0.10); }
+  .act-pill.english  { border-color:var(--school); background:rgba(56,189,248,0.10); }
+  .act-pill.pause    { border-color:var(--pause);  background:rgba(251,146,60,0.07); }
+
+  /* Free slot */
+  .free-slot {
+    height:100%;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(100,116,139,0.05), rgba(100,116,139,0.05) 3px,
+      rgba(100,116,139,0.01) 3px, rgba(100,116,139,0.01) 10px
+    );
+    border-radius: 4px;
+    border: 1px dashed rgba(100,116,139,0.2);
+    border-left: 2.5px solid rgba(100,116,139,0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: rgba(125,133,144,0.5);
+  }
+
+  .free-slot .free-icon { font-size:0.72rem; line-height:1; }
+  .free-slot .free-lbl  { font-size:0.52rem; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; }
+
+  /* Free day */
+  .act-pill.free-day { border-color:rgba(100,116,139,0.35); background:rgba(25,35,55,0.5); }
+  .act-pill.free-day .lbl { color:var(--muted); font-style:italic; }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(16px)}  to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mein <em>Wochenplan</em></h1>
+  <p>15-Minuten-Blöcke · 06:00 – 22:00</p>
+</header>
+
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:var(--wake)"></div>⏰ Aufstehen</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--food)"></div>🍽️ Essen</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--work)"></div>👩🏼‍💻 Arbeit</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--school)"></div>🎓 Schulmodule (🗃️🧮👩🏼‍🔬🇬🇧)</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--sport)"></div>🏋🏼‍♀️ Sport</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--learn)"></div>🧠 Lernen</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--haushalt)"></div>🧹 Haushalt</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--shopping)"></div>🛒 Einkaufen</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--family)"></div>💕 Familie</div>
+  <div class="leg"><div class="leg-dot" style="background:rgba(100,116,139,0.4)"></div>🌿 Frei</div>
+</div>
+
+<div class="table-wrap">
+  <table id="planTable">
+    <thead>
+      <tr>
+        <th class="time-col">Zeit</th>
+        <th class="workday">
+          <span class="th-day">Montag</span>
+          <span class="th-sub">👩🏼‍💻 · 🧠</span>
+        </th>
+        <th class="schoolday">
+          <span class="th-day">Dienstag</span>
+          <span class="th-sub">🎓 · 🏋🏼‍♀️</span>
+        </th>
+        <th class="workday">
+          <span class="th-day">Mittwoch</span>
+          <span class="th-sub">👩🏼‍💻 · 🧠</span>
+        </th>
+        <th class="workday">
+          <span class="th-day">Donnerstag</span>
+          <span class="th-sub">👩🏼‍💻 · 🏋🏼‍♀️</span>
+        </th>
+        <th class="workday">
+          <span class="th-day">Freitag</span>
+          <span class="th-sub">👩🏼‍💻 · 🧠</span>
+        </th>
+        <th class="schoolday">
+          <span class="th-day">Samstag</span>
+          <span class="th-sub">🎓 · 🏋🏼‍♀️</span>
+        </th>
+        <th class="restday">
+          <span class="th-day">Sonntag</span>
+          <span class="th-sub">🌸 Erholung</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody id="planBody"></tbody>
+  </table>
+</div>
+
+<script>
+const SLOTS  = 64;  // 06:00–22:00, every 15 min
+const ROW_H  = 22;  // px per 15-min slot
+
+function t2s(t) {
+  const [h, m] = t.split(':').map(Number);
+  return (h * 60 + m - 360) / 15;
+}
+
+function s2t(s) {
+  const mins = s * 15 + 360;
+  const h = String(Math.floor(mins / 60)).padStart(2, '0');
+  const m = String(mins % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+// Schedule — all times aligned to 15-min boundaries
+const sched = {
+  Montag: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',          emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',         emo:'🥣', cls:'food' },
+    { s:'07:00', e:'16:00', lbl:'Arbeiten',             emo:'👩🏼‍💻', cls:'work' },
+    { s:'16:00', e:'17:00', lbl:'🧠 Projektmgmt.',     emo:'🗃️', cls:'learn' },
+    { s:'17:00', e:'18:00', lbl:'🧠 Englisch',          emo:'🇬🇧', cls:'learn' },
+    { s:'18:00', e:'19:00', lbl:'Haushalt',             emo:'🧹', cls:'haushalt' },
+    { s:'19:00', e:'20:00', lbl:'Abendessen',           emo:'🍽️', cls:'food' },
+    { s:'20:00', e:'21:00', lbl:'🧠 Nachbereitung',     emo:'📚', cls:'learn' },
+  ],
+  Dienstag: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',            emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',           emo:'🥣', cls:'food' },
+    { s:'08:15', e:'11:45', lbl:'🗃️ Projektmanagement', emo:'🎓', cls:'pm' },
+    { s:'11:45', e:'13:00', lbl:'Mittagspause',          emo:'🥗', cls:'pause' },
+    { s:'13:00', e:'16:00', lbl:'🧮 Mathematik',         emo:'🎓', cls:'mathe' },
+    { s:'16:00', e:'16:30', lbl:'',                      emo:'',   cls:'free' },
+    { s:'16:30', e:'18:00', lbl:'Sport',                 emo:'🏋🏼‍♀️', cls:'sport' },
+    { s:'18:00', e:'19:00', lbl:'Einkaufen',             emo:'🛒', cls:'shopping' },
+    { s:'19:00', e:'20:00', lbl:'Abendessen',            emo:'🍽️', cls:'food' },
+  ],
+  Mittwoch: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',            emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',           emo:'🥣', cls:'food' },
+    { s:'07:00', e:'16:00', lbl:'Arbeiten',              emo:'👩🏼‍💻', cls:'work' },
+    { s:'16:00', e:'18:00', lbl:'🧠 Physik',            emo:'👩🏼‍🔬', cls:'learn' },
+    { s:'19:00', e:'20:00', lbl:'Abendessen',            emo:'🍽️', cls:'food' },
+    { s:'20:00', e:'21:00', lbl:'🧠 Vorbereitung',       emo:'📚', cls:'learn' },
+  ],
+  Donnerstag: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',            emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',           emo:'🥣', cls:'food' },
+    { s:'07:00', e:'16:00', lbl:'Arbeiten',              emo:'👩🏼‍💻', cls:'work' },
+    { s:'16:30', e:'18:00', lbl:'Sport',                 emo:'🏋🏼‍♀️', cls:'sport' },
+    { s:'18:00', e:'19:00', lbl:'Haushalt',              emo:'🧹', cls:'haushalt' },
+    { s:'19:00', e:'20:00', lbl:'Abendessen',            emo:'🍽️', cls:'food' },
+  ],
+  Freitag: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',            emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',           emo:'🥣', cls:'food' },
+    { s:'07:00', e:'16:00', lbl:'Arbeiten',              emo:'👩🏼‍💻', cls:'work' },
+    { s:'16:00', e:'18:00', lbl:'🧠 Mathematik',         emo:'🧮', cls:'learn' },
+    { s:'18:00', e:'19:00', lbl:'Einkaufen',             emo:'🛒', cls:'shopping' },
+    { s:'19:00', e:'20:00', lbl:'Abendessen',            emo:'🍽️', cls:'food' },
+    { s:'20:00', e:'21:00', lbl:'🧠 Wochenrückblick',    emo:'📚', cls:'learn' },
+  ],
+  Samstag: [
+    { s:'06:00', e:'06:30', lbl:'Aufstehen',            emo:'⏰', cls:'wake' },
+    { s:'06:30', e:'07:00', lbl:'Frühstücken',           emo:'🥣', cls:'food' },
+    { s:'08:00', e:'11:30', lbl:'👩🏼‍🔬 Physik',           emo:'🎓', cls:'physik' },
+    { s:'11:30', e:'11:45', lbl:'Pause',                 emo:'☕', cls:'pause' },
+    { s:'11:45', e:'13:15', lbl:'🇬🇧 Englisch',           emo:'🎓', cls:'english' },
+    { s:'14:30', e:'16:00', lbl:'Sport',                 emo:'🏋🏼‍♀️', cls:'sport' },
+  ],
+  Sonntag: [
+    { s:'06:00', e:'18:00', lbl:'Freier Tag 🌸',        emo:'', cls:'free-day' },
+    { s:'18:00', e:'18:30', lbl:'Hinweg Mama',           emo:'🚗', cls:'family' },
+    { s:'18:30', e:'20:30', lbl:'Essen mit Mama 💕',     emo:'🍽️', cls:'family' },
+    { s:'20:30', e:'21:00', lbl:'Rückweg',               emo:'🚗', cls:'family' },
+  ],
+};
+
+const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+
+function buildDay(name) {
+  const entries = sched[name] || [];
+  const cells   = new Array(SLOTS).fill(null);
+  const occupied = new Array(SLOTS).fill(false);
+
+  entries.forEach(e => {
+    const start = t2s(e.s), end = t2s(e.e);
+    if (e.cls === 'free') {
+      // treat explicit free entries as free slots
+      for (let i = start; i < end; i++) occupied[i] = true;
+      cells[start] = { cls:'free', rowspan: end - start };
+    } else {
+      cells[start] = { ...e, rowspan: end - start };
+      for (let i = start; i < end; i++) occupied[i] = true;
+    }
+  });
+
+  // Fill remaining gaps with free blocks
+  let i = 0;
+  while (i < SLOTS) {
+    if (!occupied[i]) {
+      let span = 1;
+      while (i + span < SLOTS && !occupied[i + span]) span++;
+      cells[i] = { cls:'free', rowspan: span };
+      i += span;
+    } else {
+      i++;
+    }
+  }
+  return cells;
+}
+
+const daySlots = days.map(buildDay);
+
+// Render
+const tbody = document.getElementById('planBody');
+
+for (let slot = 0; slot < SLOTS; slot++) {
+  const tr = document.createElement('tr');
+  const mins = slot * 15 + 360;
+  const isHour    = mins % 60 === 0;
+  const isHalf    = mins % 30 === 0 && !isHour;
+  const isQuarter = !isHour && !isHalf;
+
+  tr.className = isHour ? 'hour-mark' : isHalf ? 'half-mark' : 'quarter-mark';
+
+  // Time cell — show on hour and half-hour
+  const timeTd = document.createElement('td');
+  timeTd.className = 'time-cell';
+  timeTd.style.height = ROW_H + 'px';
+  timeTd.innerHTML = `<div class="time-label">${s2t(slot)}</div>`;
+  tr.appendChild(timeTd);
+
+  days.forEach((day, di) => {
+    const cell = daySlots[di][slot];
+    if (cell === null) return;
+
+    const td = document.createElement('td');
+    td.className = 'act-cell';
+    if (cell.rowspan > 1) td.rowSpan = cell.rowspan;
+
+    const h = cell.rowspan * ROW_H - 3;
+
+    if (cell.cls === 'free') {
+      const showLbl  = cell.rowspan >= 4;  // ≥1h
+      const showIcon = cell.rowspan >= 2;  // ≥30min
+      td.innerHTML = `
+        <div class="free-slot" style="height:${h}px">
+          ${showIcon ? '<span class="free-icon">🌿</span>' : ''}
+          ${showLbl  ? '<span class="free-lbl">Frei</span>' : ''}
+        </div>`;
+    } else {
+      const showLbl = cell.rowspan >= 3; // ≥45min → show label
+      const emo = cell.emo ? `<span class="emo">${cell.emo}</span>` : '';
+      const lbl = (showLbl && cell.lbl) ? `<span class="lbl">${cell.lbl}</span>` : '';
+      td.innerHTML = `<div class="act-pill ${cell.cls}" style="height:${h}px">${emo}${lbl}</div>`;
+    }
+
+    tr.appendChild(td);
+  });
+
+  tbody.appendChild(tr);
+}
+</script>
+</body>
+</html>
