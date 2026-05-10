@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zeitauswertung Wochenplan</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0d1117;
+    --surface: #161b22;
+    --surface2:#21262d;
+    --text:    #e6edf3;
+    --muted:   #7d8590;
+    --border:  rgba(255,255,255,0.08);
+
+    --sleep:   #a78bfa;
+    --work:    #e8952e;
+    --school:  #58a6d4;
+    --sport:   #f07070;
+    --learn:   #56c080;
+    --food:    #d4913c;
+    --free:    #5a9ab8;
+    --morning: #aaaaaa;
+    --family:  #e06090;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    padding: 1.5rem 0.75rem 3rem;
+    background-image:
+      radial-gradient(ellipse 70% 40% at 5% 0%, rgba(232,149,46,0.07), transparent),
+      radial-gradient(ellipse 50% 30% at 95% 100%, rgba(86,192,128,0.06), transparent);
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  header h1 em { font-style: italic; color: var(--work); }
+
+  header p {
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    animation: fadeDown 0.6s 0.1s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.7rem 0.5rem 0.6rem;
+    text-align: center;
+    border-top: 3px solid transparent;
+    transition: transform 0.2s;
+  }
+
+  .stat-card:hover { transform: translateY(-2px); }
+
+  .stat-card .s-emoji { font-size: 1.2rem; line-height: 1; display: block; margin-bottom: 0.3rem; }
+  .stat-card .s-val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1;
+    display: block;
+  }
+  .stat-card .s-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    display: block;
+    line-height: 1.3;
+  }
+
+  /* ── MAIN ROW: donut + bar + day bars ── */
+  .main-row {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.1rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+
+  .card-title {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.9rem;
+  }
+
+  /* Donut */
+  .donut-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .donut-center {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .donut-center-val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .donut-center-lbl {
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-top: 0.15rem;
+  }
+
+  /* Right column: stacked bar + breakdown table */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* Stacked bar */
+  .bar-card { }
+
+  .bar-track {
+    display: flex;
+    height: 42px;
+    border-radius: 10px;
+    overflow: hidden;
+    gap: 2px;
+    margin-bottom: 0.75rem;
+  }
+
+  .bar-seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.58rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    overflow: hidden;
+    white-space: nowrap;
+    border-radius: 5px;
+    cursor: default;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+
+  .bar-seg:hover { opacity: 0.82; }
+
+  /* Category breakdown — horizontal table */
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .breakdown-table th {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0 0.5rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table td {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.78rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table tr:last-child td { border-bottom: none; }
+  .breakdown-table tr:hover td { background: var(--surface2); }
+
+  .cat-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .cat-name { font-weight: 500; }
+  .cat-sub  { font-size: 0.65rem; color: var(--muted); margin-top: 0.05rem; }
+
+  .h-val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .pct-val {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+    width: 44px;
+  }
+
+  /* Mini inline bar in table */
+  .mini-bar-wrap { width: 100%; min-width: 80px; }
+  .mini-bar {
+    height: 6px;
+    border-radius: 3px;
+    display: block;
+  }
+
+  /* ── DAY BARS ROW ── */
+  .day-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+    animation: fadeUp 0.6s 0.3s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.9rem 0.7rem 0.75rem;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: transform 0.2s;
+  }
+
+  .day-card:hover { transform: translateY(-2px); }
+
+  .day-card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+    color: var(--text);
+  }
+
+  .day-bar-v {
+    display: flex;
+    flex-direction: column;
+    height: 130px;
+    gap: 1.5px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+  }
+
+  .day-seg-v {
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .day-free-h {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--free);
+  }
+
+  .day-free-lbl {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-top: 0.1rem;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zeitauswertung <em>Wochenplan</em></h1>
+  <p>Übersicht aller geplanten Aktivitäten — 168 Stunden pro Woche</p>
+</header>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card" style="border-top-color:#818cf8">
+    <span class="s-emoji">💤</span>
+    <span class="s-val" style="color:#818cf8">56h</span>
+    <span class="s-label">Schlaf · 33.3%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#64748b">
+    <span class="s-emoji">🌿</span>
+    <span class="s-val" style="color:#64748b">31.5h</span>
+    <span class="s-label">Freizeit · 18.8%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#fbbf24">
+    <span class="s-emoji">👩🏼‍💻</span>
+    <span class="s-val" style="color:#fbbf24">36h</span>
+    <span class="s-label">Arbeit · 21.4%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#38bdf8">
+    <span class="s-emoji">🎓</span>
+    <span class="s-val" style="color:#38bdf8">11h 45m</span>
+    <span class="s-label">Schule · 7.0%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#34d399">
+    <span class="s-emoji">🧠</span>
+    <span class="s-val" style="color:#34d399">9h</span>
+    <span class="s-label">Lernen · 5.4%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#f87171">
+    <span class="s-emoji">🏋🏼‍♀️</span>
+    <span class="s-val" style="color:#f87171">4h 30m</span>
+    <span class="s-label">Sport · 2.7%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#fb923c">
+    <span class="s-emoji">🍽️</span>
+    <span class="s-val" style="color:#fb923c">9h 15m</span>
+    <span class="s-label">Mahlzeiten · 5.5%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#94a3b8">
+    <span class="s-emoji">⏰</span>
+    <span class="s-val" style="color:#94a3b8">3h</span>
+    <span class="s-label">Morgenroutine · 1.8%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#c084fc">
+    <span class="s-emoji">🧹</span>
+    <span class="s-val" style="color:#c084fc">2h</span>
+    <span class="s-label">Haushalt · 1.2%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#60a5fa">
+    <span class="s-emoji">🛒</span>
+    <span class="s-val" style="color:#60a5fa">2h</span>
+    <span class="s-label">Einkaufen · 1.2%</span>
+  </div>
+  <div class="stat-card" style="border-top-color:#f472b6">
+    <span class="s-emoji">💕</span>
+    <span class="s-val" style="color:#f472b6">3h</span>
+    <span class="s-label">Familie · 1.8%</span>
+  </div>
+</div>
+
+<!-- MAIN ROW: Donut + Right col -->
+<div class="main-row">
+
+  <!-- Donut -->
+  <div class="card">
+    <div class="card-title">📊 Woche gesamt</div>
+    <div class="donut-wrap">
+      <canvas id="donutCanvas" width="168" height="168"></canvas>
+      <div class="donut-center">
+        <div class="donut-center-val">168h</div>
+        <div class="donut-center-lbl">pro Woche</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right col -->
+  <div class="right-col">
+
+    <!-- Stacked bar -->
+    <div class="card bar-card">
+      <div class="card-title">📅 168 Stunden Woche — Gesamtüberblick</div>
+      <div class="bar-track" id="weekBar"></div>
+      <!-- inline legend -->
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;">
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#a78bfa;flex-shrink:0"></div>💤 Schlaf 56h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#64748b;flex-shrink:0"></div>🌿 Freizeit 39.25h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#e8952e;flex-shrink:0"></div>👩🏼‍💻 Arbeit 36h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#58a6d4;flex-shrink:0"></div>🎓 Schule 13h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#56c080;flex-shrink:0"></div>🧠 Lernen 9h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#d4913c;flex-shrink:0"></div>🍽️ Mahlzeiten 5.5h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#f07070;flex-shrink:0"></div>🏋🏼‍♀️ Sport 4.5h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#aaa;flex-shrink:0"></div>⏰ Morgenroutine 3h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#c084fc;flex-shrink:0"></div>🛒 Einkaufen · 🧹 Haushalt 1.25h</div>
+        <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.68rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:#f472b6;flex-shrink:0"></div>💕 Familie 0.5h</div>
+      </div>
+    </div>
+
+    <!-- Breakdown table -->
+    <div class="card">
+      <div class="card-title">📋 Aufschlüsselung</div>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Kategorie</th>
+            <th>Details</th>
+            <th style="text-align:right">Stunden</th>
+            <th style="text-align:right">Anteil</th>
+            <th style="min-width:100px">Anteil Woche</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="cat-dot" style="background:#818cf8"></span><span class="cat-name">💤 Schlaf</span></td>
+            <td><div class="cat-sub">22:00–06:00 täglich · 7 Tage</div></td>
+            <td class="h-val" style="color:#818cf8">56h</td>
+            <td class="pct-val">33.3%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#818cf8;width:33.3%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#64748b"></span><span class="cat-name">🌿 Freizeit</span></td>
+            <td><div class="cat-sub">Abende · Lücken · Sa-Nachmittag · So fast ganzer Tag</div></td>
+            <td class="h-val" style="color:#64748b">31.5h</td>
+            <td class="pct-val">18.8%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#64748b;width:19.0%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#fbbf24"></span><span class="cat-name">👩🏼‍💻 Arbeit</span></td>
+            <td><div class="cat-sub">Mo, Mi, Do, Fr — je 9h — 07:00–16:00</div></td>
+            <td class="h-val" style="color:#fbbf24">36h</td>
+            <td class="pct-val">21.4%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#fbbf24;width:21.4%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#38bdf8"></span><span class="cat-name">🎓 Schule</span></td>
+            <td><div class="cat-sub">Di: 🗃️ PM 3.5h + 🧮 Mathe 3h · Sa: 👩🏼‍🔬 Physik 3.5h + 🇬🇧 Englisch 1.5h + Pause 15min</div></td>
+            <td class="h-val" style="color:#38bdf8">11h 45m</td>
+            <td class="pct-val">7.0%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#38bdf8;width:7.0%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#34d399"></span><span class="cat-name">🧠 Lernen</span></td>
+            <td><div class="cat-sub">🗃️ PM 1h · 🇬🇧 Eng 1h · 👩🏼‍🔬 Physik 2h · 🧮 Mathe 2h · 📚 Abend Mo/Mi/Fr je 1h</div></td>
+            <td class="h-val" style="color:#34d399">9h</td>
+            <td class="pct-val">5.4%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#34d399;width:5.4%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#f87171"></span><span class="cat-name">🏋🏼‍♀️ Sport</span></td>
+            <td><div class="cat-sub">Di 16:30 · Do 16:30 · Sa 14:30 — je 1h 30min</div></td>
+            <td class="h-val" style="color:#f87171">4h 30m</td>
+            <td class="pct-val">2.7%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#f87171;width:2.7%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#fb923c"></span><span class="cat-name">🍽️ Mahlzeiten</span></td>
+            <td><div class="cat-sub">🥣 Frühstück Mo–Sa (3h) · 🍽️ Abendessen Mo–Fr (5h) · 🥗 Mittagspause Di (1h 15min)</div></td>
+            <td class="h-val" style="color:#fb923c">9h 15m</td>
+            <td class="pct-val">5.5%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#fb923c;width:4.8%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#94a3b8"></span><span class="cat-name">⏰ Morgenroutine</span></td>
+            <td><div class="cat-sub">Aufstehen 06:00–06:30 · Mo bis Sa (6 Tage)</div></td>
+            <td class="h-val" style="color:#94a3b8">3h</td>
+            <td class="pct-val">1.8%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#94a3b8;width:1.8%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#60a5fa"></span><span class="cat-name">🛒 Einkaufen</span></td>
+            <td><div class="cat-sub">Di + Fr je 18:00–19:00 (je 1h)</div></td>
+            <td class="h-val" style="color:#60a5fa">2h</td>
+            <td class="pct-val">1.2%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#60a5fa;width:0.9%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#c084fc"></span><span class="cat-name">🧹 Haushalt</span></td>
+            <td><div class="cat-sub">Mo + Do je 18:00–19:00</div></td>
+            <td class="h-val" style="color:#c084fc">4h</td>
+            <td class="pct-val">2.4%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#c084fc;width:1.2%"></span></div></td>
+          </tr>
+          <tr>
+            <td><span class="cat-dot" style="background:#f472b6"></span><span class="cat-name">💕 Familie</span></td>
+            <td><div class="cat-sub">So: 🚗 Hinweg 18:00 · 🍽️ Essen 18:30–20:30 · 🚗 Rückweg 20:30–21:00</div></td>
+            <td class="h-val" style="color:#f472b6">3h</td>
+            <td class="pct-val">1.8%</td>
+            <td><div class="mini-bar-wrap"><span class="mini-bar" style="background:#f472b6;width:1.8%"></span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- end right-col -->
+</div><!-- end main-row -->
+
+<!-- DAY BARS -->
+<div class="day-row">
+  <div class="day-card">
+    <div class="day-card-name">Montag</div>
+    <div class="day-bar-v" id="bar-mo"></div>
+    <div class="day-free-h">2.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Dienstag</div>
+    <div class="day-bar-v" id="bar-di"></div>
+    <div class="day-free-h">4.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Mittwoch</div>
+    <div class="day-bar-v" id="bar-mi"></div>
+    <div class="day-free-h">2.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Donnerstag</div>
+    <div class="day-bar-v" id="bar-do"></div>
+    <div class="day-free-h">3.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Freitag</div>
+    <div class="day-bar-v" id="bar-fr"></div>
+    <div class="day-free-h">2.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Samstag</div>
+    <div class="day-bar-v" id="bar-sa"></div>
+    <div class="day-free-h">8.25h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+  <div class="day-card">
+    <div class="day-card-name">Sonntag</div>
+    <div class="day-bar-v" id="bar-so"></div>
+    <div class="day-free-h">~15.5h</div>
+    <div class="day-free-lbl">🌿 Freizeit</div>
+  </div>
+</div>
+
+<script>
+const TOTAL = 168;
+const cats = [
+  { h:56,    color:'#818cf8', label:'💤 Schlaf' },
+  { h:31.5,  color:'#64748b', label:'🌿 Freizeit' },
+  { h:36,    color:'#fbbf24', label:'👩🏼‍💻 Arbeit' },
+  { h:11.75, color:'#38bdf8', label:'🎓 Schule' },
+  { h:9.25,  color:'#fb923c', label:'🍽️ Mahlzeiten' },
+  { h:9,     color:'#34d399', label:'🧠 Lernen' },
+  { h:4.5,   color:'#f87171', label:'🏋🏼‍♀️ Sport' },
+  { h:3,     color:'#f472b6', label:'💕 Familie' },
+  { h:3,     color:'#94a3b8', label:'⏰ Morgenroutine' },
+  { h:2,     color:'#c084fc', label:'🧹 Haushalt' },
+  { h:2,     color:'#60a5fa', label:'🛒 Einkaufen' },
+];
+
+// Donut
+const canvas = document.getElementById('donutCanvas');
+const ctx = canvas.getContext('2d');
+const cx = 84, cy = 84, R = 76, r = 50;
+let angle = -Math.PI / 2;
+cats.forEach(cat => {
+  const slice = (cat.h / TOTAL) * 2 * Math.PI;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, R, angle, angle + slice);
+  ctx.closePath();
+  ctx.fillStyle = cat.color;
+  ctx.fill();
+  angle += slice;
+});
+ctx.beginPath();
+ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+ctx.fillStyle = '#161b22';
+ctx.fill();
+
+// Week bar
+const bar = document.getElementById('weekBar');
+cats.forEach(cat => {
+  const seg = document.createElement('div');
+  seg.className = 'bar-seg';
+  seg.style.width = (cat.h / TOTAL * 100) + '%';
+  seg.style.background = cat.color;
+  seg.title = `${cat.label}: ${cat.h}h`;
+  if (cat.h >= 8) seg.textContent = Math.round(cat.h) + 'h';
+  bar.appendChild(seg);
+});
+
+// Day vertical bars
+const dayData = {
+  'bar-mo': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:9,color:'#fbbf24'},{h:3,color:'#34d399'},{h:1,color:'#c084fc'},{h:1,color:'#fb923c'},{h:1,color:'#34d399'},{h:1,color:'#64748b'} ],
+  'bar-di': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:1.25,color:'#64748b'},{h:3.5,color:'#38bdf8'},{h:1.25,color:'#fb923c'},{h:3,color:'#38bdf8'},{h:.5,color:'#64748b'},{h:1.5,color:'#f87171'},{h:1,color:'#60a5fa'},{h:1,color:'#fb923c'},{h:2,color:'#64748b'} ],
+  'bar-mi': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:9,color:'#fbbf24'},{h:2,color:'#34d399'},{h:1,color:'#64748b'},{h:1,color:'#fb923c'},{h:1,color:'#34d399'},{h:1,color:'#64748b'} ],
+  'bar-do': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:9,color:'#fbbf24'},{h:.5,color:'#64748b'},{h:1.5,color:'#f87171'},{h:1,color:'#c084fc'},{h:1,color:'#fb923c'},{h:2,color:'#64748b'} ],
+  'bar-fr': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:9,color:'#fbbf24'},{h:2,color:'#34d399'},{h:1,color:'#60a5fa'},{h:1,color:'#fb923c'},{h:1,color:'#34d399'},{h:1,color:'#64748b'} ],
+  'bar-sa': [ {h:8,color:'#818cf8'},{h:.5,color:'#94a3b8'},{h:.5,color:'#fb923c'},{h:1,color:'#64748b'},{h:3.5,color:'#38bdf8'},{h:.25,color:'#fb923c'},{h:1.5,color:'#38bdf8'},{h:1.25,color:'#64748b'},{h:1.5,color:'#f87171'},{h:6,color:'#64748b'} ],
+  'bar-so': [ {h:8,color:'#818cf8'},{h:12,color:'#64748b'},{h:.5,color:'#f472b6'},{h:2,color:'#f472b6'},{h:.5,color:'#f472b6'},{h:1,color:'#64748b'} ],
+};
+
+Object.entries(dayData).forEach(([id, segs]) => {
+  const el = document.getElementById(id);
+  segs.forEach(seg => {
+    const div = document.createElement('div');
+    div.className = 'day-seg-v';
+    div.style.height = (seg.h / 24 * 100) + '%';
+    div.style.background = seg.color;
+    el.appendChild(div);
+  });
+});
+</script>
+
+</body>
+</html>
